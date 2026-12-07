@@ -20,17 +20,7 @@ struct PluginFnBridge {
 
     void operator()(keel::ArrayRef<Value> ar, keel::MutArrayRef<Value> ou, keel::Allocator *) const
     {
-        if (extra.empty()) {
-            auto r = ctx->callFunctionHandleMulti(*fn, ar, ou.size());
-            for (keel::usize i = 0; i < ou.size() && i < r.size(); ++i) ou[i] = keel::move(r[i]);
-            return;
-        }
-        keel::Array<Value> full;
-        full.reserve(ar.size() + extra.size());
-        for (keel::usize i = 0; i < ar.size(); ++i) full.push_back(ar[i]);
-        for (keel::usize i = 0; i < extra.size(); ++i) full.push_back(extra[i]);
-        auto r = ctx->callFunctionHandleMulti(*fn, full.as_ref(), ou.size());
-        for (keel::usize i = 0; i < ou.size() && i < r.size(); ++i) ou[i] = keel::move(r[i]);
+        ctx->callFunctionHandleInto(*fn, ar, extra, ou);
     }
 };
 
@@ -51,14 +41,10 @@ inline keel::f64 readTol(const Value &opts, keel::f64 fallback)
 {
     if (opts.isEmpty()) return fallback;
     if (opts.isStruct()) {
-        for (const auto &fn : opts.fieldNamesInOrder()) {
-            if (fn.equals_ignore_ascii_case("TolX")) {
-                const Value &tv = opts.field(fn);
-                if (tv.isNumeric() && tv.isScalar() && !tv.isEmpty()) {
-                    const keel::f64 t = tv.toScalar();
-                    return (t > 0.0) ? t : fallback;
-                }
-                break;
+        if (const Value *tv = opts.tryFieldIgnoreCase("TolX")) {
+            if (tv->isNumeric() && tv->isScalar() && !tv->isEmpty()) {
+                const keel::f64 t = tv->toScalar();
+                return (t > 0.0) ? t : fallback;
             }
         }
         return fallback;

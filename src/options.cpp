@@ -24,11 +24,7 @@ Value optimset(keel::ArrayRef<Value> args, keel::Allocator *mr)
     argcheck::ArgParser parser(args, "optimset", 1u);
     bool firstStruct = true;
     parser.consumeLeadingStructs([&](const Value &src) {
-        for (const auto &fn : src.fieldNamesInOrder()) {
-            const Value &v = src.field(fn);
-            if (firstStruct || !v.isEmpty())
-                s.field(fn) = v;
-        }
+        s.mergeStructFields(src, /*skipEmpty=*/!firstStruct);
         firstStruct = false;
     });
     parser.forEachRawNvPair([&](keel::StringRef key, const Value &val) {
@@ -41,17 +37,8 @@ Value optimget(const Value &opts, const Value &name, const Value &default_v, kee
 {
     (void)mr;
     const keel::String key = name.toString();
-    if (opts.isStruct()) {
-        if (opts.hasField(key)) {
-            const Value &v = opts.field(key);
-            if (!v.isEmpty()) return v;
-        }
-        for (const auto &fn : opts.fieldNamesInOrder()) {
-            if (fn.equals_ignore_ascii_case(key.as_ref())) {
-                const Value &v = opts.field(fn);
-                if (!v.isEmpty()) return v;
-            }
-        }
+    if (const Value *v = opts.tryFieldIgnoreCase(key.as_ref())) {
+        if (!v->isEmpty()) return *v;
     }
     return default_v.isUnset() ? Value::Empty : default_v;
 }
