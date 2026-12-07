@@ -32,10 +32,10 @@ keel::f64 brentSolve(FnHandle fn, keel::f64 a, keel::f64 b, keel::f64 tol, keel:
 void fzero(keel::MutArrayRef<Value> outs, FnHandle fn, const Value &x0,
            const Value &opts, keel::Allocator *mr)
 {
-    if ((!x0.isNumeric() && !x0.isLogical()) || x0.isComplex()) {
-        throw Error("fzero: 2nd argument must be a real numeric scalar x0 or a 2-element interval [a, b]",
-                    0, 0, "fzero", "", "numkit:fzero:badX0");
-    }
+    argcheck::ArgVoice x0Voice;
+    x0Voice.badClass = "badX0";
+    x0Voice.notReal = "badX0";
+    argcheck::require(x0, "fzero", "x0", 2, argcheck::kNumericLogical, argcheck::Attr::Real, x0Voice);
     const keel::f64 tol = detail::readTol(opts, 1e-15);
     keel::f64 root = 0.0;
     if (x0.numel() == 1) {
@@ -74,7 +74,7 @@ void fzero(keel::MutArrayRef<Value> outs, FnHandle fn, const Value &x0,
 void fzero(keel::MutArrayRef<Value> outs, const Value &fn, const Value &x0, const Value &opts,
            keel::ArrayRef<Value> extra, PluginContext *ctx, keel::Allocator *mr)
 {
-    detail::checkPluginFn(fn, ctx, "fzero", mr);
+    PluginContext::requireFuncHandle(fn, ctx, "fzero", mr);
     detail::PluginFnBridge bridge{ctx, &fn, extra};
     fzero(outs, bridge, x0, opts, mr);
 }

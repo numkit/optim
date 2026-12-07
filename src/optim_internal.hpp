@@ -9,6 +9,7 @@
 
 #include <numkit/optim.hpp>
 #include <numkit/sys/plugin.hpp>
+#include <numkit/value/argcheck.hpp>
 #include <numkit/value/error.hpp>
 
 namespace numkit::optim::detail {
@@ -23,19 +24,6 @@ struct PluginFnBridge {
         ctx->callFunctionHandleInto(*fn, ar, extra, ou);
     }
 };
-
-inline void checkPluginFn(const Value &fn, PluginContext *ctx, const char *who, keel::Allocator *&mr)
-{
-    if (!ctx) {
-        throw Error(keel::format("{}: null PluginContext for handle dispatch", who),
-                    0, 0, who, "", keel::format_small<96>("numkit:{}:nullContext", who));
-    }
-    if (!fn.isFuncHandle()) {
-        throw Error(keel::format("{}: 1st argument must be a function handle", who),
-                    0, 0, who, "", keel::format_small<96>("numkit:{}:fnType", who));
-    }
-    if (!mr) mr = ctx->allocator();
-}
 
 inline keel::f64 readTol(const Value &opts, keel::f64 fallback)
 {

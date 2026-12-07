@@ -12,11 +12,13 @@ namespace numkit::optim {
 void fminsearch(keel::MutArrayRef<Value> outs, FnHandle fn, const Value &x0,
                 const Value &opts, keel::Allocator *mr)
 {
+    argcheck::ArgVoice x0Voice;
+    x0Voice.badClass = "badX0";
+    x0Voice.notReal = "badX0";
+    x0Voice.empty = "badX0";
+    argcheck::require(x0, "fminsearch", "x0", 2, argcheck::kNumericLogical,
+                      argcheck::Attr::Real | argcheck::Attr::Nonempty, x0Voice);
     const keel::usize n = x0.numel();
-    if (n == 0 || (!x0.isNumeric() && !x0.isLogical()) || x0.isComplex()) {
-        throw Error("fminsearch: x0 must be a non-empty real numeric array",
-                    0, 0, "fminsearch", "", "numkit:fminsearch:badX0");
-    }
     const keel::f64 tol = detail::readTol(opts, 1e-4);
     keel::ArenaTemp scratch = keel::get_scratch(mr);
     keel::Array<keel::f64> x0buf(n, scratch.allocator());
@@ -41,7 +43,7 @@ void fminsearch(keel::MutArrayRef<Value> outs, FnHandle fn, const Value &x0,
 void fminsearch(keel::MutArrayRef<Value> outs, const Value &fn, const Value &x0, const Value &opts,
                 keel::ArrayRef<Value> extra, PluginContext *ctx, keel::Allocator *mr)
 {
-    detail::checkPluginFn(fn, ctx, "fminsearch", mr);
+    PluginContext::requireFuncHandle(fn, ctx, "fminsearch", mr);
     detail::PluginFnBridge bridge{ctx, &fn, extra};
     fminsearch(outs, bridge, x0, opts, mr);
 }

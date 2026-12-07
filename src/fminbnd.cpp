@@ -28,7 +28,7 @@ void fminbnd(keel::MutArrayRef<Value> outs, FnHandle fn, const Value &x1, const 
 void fminbnd(keel::MutArrayRef<Value> outs, const Value &fn, const Value &x1, const Value &x2,
              const Value &opts, keel::ArrayRef<Value> extra, PluginContext *ctx, keel::Allocator *mr)
 {
-    detail::checkPluginFn(fn, ctx, "fminbnd", mr);
+    PluginContext::requireFuncHandle(fn, ctx, "fminbnd", mr);
     detail::PluginFnBridge bridge{ctx, &fn, extra};
     fminbnd(outs, bridge, x1, x2, opts, mr);
 }
