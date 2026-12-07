@@ -1,0 +1,205 @@
+/// @file optim.hpp
+/// @defgroup group_optim Nonlinear Optimization and Root Finding
+/// @brief Scalar root finding (`fzero`), bounded 1-D minimization (`fminbnd`), Nelder-Mead simplex search (`fminsearch`), and option builders.
+#pragma once
+
+#include <keel/core.h>
+#include <keel/memory.h>
+#include <keel/ref.h>
+
+#include <numkit/value/fn_handle.hpp>
+#include <numkit/value/value.hpp>
+
+#ifndef NUMKIT_OPTIM_API
+#  if defined(_WIN32) || defined(__CYGWIN__)
+#    if defined(NUMKIT_OPTIM_EXPORTS)
+#      define NUMKIT_OPTIM_API __declspec(dllexport)
+#    elif defined(NUMKIT_OPTIM_STATIC)
+#      define NUMKIT_OPTIM_API
+#    else
+#      define NUMKIT_OPTIM_API __declspec(dllimport)
+#    endif
+#  else
+#    if defined(__GNUC__) && __GNUC__ >= 4
+#      define NUMKIT_OPTIM_API __attribute__((visibility("default")))
+#    else
+#      define NUMKIT_OPTIM_API
+#    endif
+#  endif
+#endif
+
+namespace numkit {
+class PluginContext;
+} // namespace numkit
+
+namespace numkit::optim {
+
+/// @addtogroup group_optim
+/// @{
+
+/// @brief Register the optimization solver and options builtins into the bare namespace.
+/// @param ctx  Target plugin context receiving the global optimization entries.
+NUMKIT_OPTIM_API void install(PluginContext &ctx);
+
+// ── Options management ───────────────────────────────────────────────────────
+
+/// @brief Create or update an optimization options structure.
+/// @param args  Zero or more leading option structs followed by field name-value pairs.
+/// @param mr    Memory resource for output allocation (`nullptr` for process default).
+/// @return      Populated optimization options struct.
+/// @throws numkit::Error  `numkit:optimset:badArg` when an option key is not text.
+NUMKIT_OPTIM_API Value optimset(keel::ArrayRef<Value> args = {}, keel::Allocator *mr = nullptr);
+
+/// @brief Query a field from an optimization options structure with fallback default.
+/// @param opts       Options struct from @ref optimset, or empty `[]`.
+/// @param name       Field name text scalar.
+/// @param default_v  Fallback value returned when \p opts lacks a non-empty \p name field.
+/// @param mr         Memory resource for output allocation (`nullptr` for process default).
+/// @return           Field value or \p default_v.
+NUMKIT_OPTIM_API Value optimget(const Value &opts, const Value &name, const Value &default_v = Value(), keel::Allocator *mr = nullptr);
+
+/// @brief Create solver-specific optimization options structure (`SolverName` + key-value pairs).
+/// @param solver  Solver name string/char scalar.
+/// @param opts    Trailing option name-value pairs.
+/// @param mr      Memory resource for output allocation (`nullptr` for process default).
+/// @return        Struct with `SolverName` and configured option fields.
+NUMKIT_OPTIM_API Value optimoptions(const Value &solver, keel::ArrayRef<Value> opts = {}, keel::Allocator *mr = nullptr);
+
+// ── Root finding & derivative-free minimization ──────────────────────────────
+
+/// @brief Find a scalar root of \f$ f(x) = 0 \f$ via Brent-Dekker root finding (C++ callback).
+/// @param outs  Output slice `[x]`, `[x, fval]`, `[x, fval, exitflag]`, or `[x, fval, exitflag, output]`.
+/// @param fn    Objective callback evaluating scalar `f(x)` into `outs[0]`.
+/// @param x0    Finite scalar initial guess (auto-bracketed) or 2-element bracketing interval `[a, b]`.
+/// @param opts  Optional options struct (`TolX`) or scalar tolerance.
+/// @param mr    Memory resource for output allocation (`nullptr` for process default).
+/// @throws numkit::Error  On non-finite/invalid `x0` (`numkit:fzero:badX0`, `numkit:fzero:badInterval`) or bracketing/convergence failure.
+NUMKIT_OPTIM_API void fzero(keel::MutArrayRef<Value> outs, FnHandle fn, const Value &x0, const Value &opts = Value(), keel::Allocator *mr = nullptr);
+
+/// @brief Find a scalar root via Brent-Dekker root finding (plugin handle dispatch with trailing parameters).
+/// @param outs   Output slice `[x, fval, exitflag, output]`.
+/// @param fn     Callable runtime function handle value evaluated through \p ctx.
+/// @param x0     Finite scalar initial guess or 2-element bracketing interval `[a, b]`.
+/// @param opts   Options struct from @ref optimset, tolerance scalar, or empty `Value()`.
+/// @param extra  Additional user parameters appended to each call `fn(x, extra...)`.
+/// @param ctx    Active plugin context used to evaluate \p fn.
+/// @param mr     Memory resource for output allocation (`nullptr` for context/default allocator).
+NUMKIT_OPTIM_API void fzero(keel::MutArrayRef<Value> outs, const Value &fn, const Value &x0, const Value &opts, keel::ArrayRef<Value> extra, PluginContext *ctx, keel::Allocator *mr = nullptr);
+
+/// @brief Single-output @ref fzero returning root location `x`.
+/// @param fn    Objective callback `f(x)`.
+/// @param x0    Scalar initial guess or 2-element bracketing interval `[a, b]`.
+/// @param opts  Optional solver options struct or tolerance.
+/// @param mr    Memory resource (`nullptr` for default).
+/// @return      Root location `x`.
+NUMKIT_OPTIM_API Value fzero(FnHandle fn, const Value &x0, const Value &opts = Value(), keel::Allocator *mr = nullptr);
+
+/// @brief Typed multi-output @ref fzero returning `ValueOut<N>` (`[x, fval, exitflag, output]`).
+/// @tparam N    Output arity in `[2, 4]`.
+/// @param fn    Objective callback `f(x)`.
+/// @param x0    Scalar initial guess or 2-element bracketing interval `[a, b]`.
+/// @param opts  Optional solver options struct or tolerance.
+/// @param mr    Memory resource (`nullptr` for default).
+/// @return      Tuple supporting C++20 structured bindings.
+template <keel::usize N>
+requires (N >= 2u && N <= 4u)
+inline ValueOut<N> fzero(FnHandle fn, const Value &x0, const Value &opts = Value(), keel::Allocator *mr = nullptr)
+{
+    Value buf[N];
+    fzero(keel::MutArrayRef<Value>(buf, N), fn, x0, opts, mr);
+    return moveValueOut<N>(buf);
+}
+
+/// @brief Minimize a scalar function over \f$ [x_1, x_2] \f$ via Brent parabolic interpolation (C++ callback).
+/// @param outs  Output slice `[x, fval, exitflag, output]`.
+/// @param fn    Scalar objective callback `f(x)`.
+/// @param x1    Finite lower interval endpoint (`x1 < x2`).
+/// @param x2    Finite upper interval endpoint (`x1 < x2`).
+/// @param opts  Optional options struct (`TolX`) or scalar tolerance (default `1e-6`).
+/// @param mr    Memory resource (`nullptr` for default).
+/// @throws numkit::Error  `numkit:fminbnd:badRange` or `numkit:fminbnd:failed`.
+NUMKIT_OPTIM_API void fminbnd(keel::MutArrayRef<Value> outs, FnHandle fn, const Value &x1, const Value &x2, const Value &opts = Value(), keel::Allocator *mr = nullptr);
+
+/// @brief Minimize a scalar function over `[x1, x2]` (plugin handle dispatch with trailing parameters).
+/// @param outs   Output slice `[x, fval, exitflag, output]`.
+/// @param fn     Callable runtime function handle value evaluated through \p ctx.
+/// @param x1     Finite lower interval endpoint (`x1 < x2`).
+/// @param x2     Finite upper interval endpoint (`x1 < x2`).
+/// @param opts   Options struct (`TolX`), scalar tolerance, or empty `Value()`.
+/// @param extra  Additional user parameters appended to each call `fn(x, extra...)`.
+/// @param ctx    Active plugin context used to evaluate \p fn.
+/// @param mr     Memory resource (`nullptr` for context/default allocator).
+NUMKIT_OPTIM_API void fminbnd(keel::MutArrayRef<Value> outs, const Value &fn, const Value &x1, const Value &x2, const Value &opts, keel::ArrayRef<Value> extra, PluginContext *ctx, keel::Allocator *mr = nullptr);
+
+/// @brief Single-output @ref fminbnd returning minimizer `x`.
+/// @param fn    Scalar objective callback `f(x)`.
+/// @param x1    Finite lower bound.
+/// @param x2    Finite upper bound.
+/// @param opts  Optional solver options struct or tolerance.
+/// @param mr    Memory resource (`nullptr` for default).
+/// @return      Estimated minimizer `x`.
+NUMKIT_OPTIM_API Value fminbnd(FnHandle fn, const Value &x1, const Value &x2, const Value &opts = Value(), keel::Allocator *mr = nullptr);
+
+/// @brief Typed multi-output @ref fminbnd returning `ValueOut<N>` (`[x, fval, exitflag, output]`).
+/// @tparam N    Output arity in `[2, 4]`.
+/// @param fn    Scalar objective callback `f(x)`.
+/// @param x1    Finite lower bound.
+/// @param x2    Finite upper bound.
+/// @param opts  Optional solver options struct or tolerance.
+/// @param mr    Memory resource (`nullptr` for default).
+/// @return      Tuple supporting C++20 structured bindings.
+template <keel::usize N>
+requires (N >= 2u && N <= 4u)
+inline ValueOut<N> fminbnd(FnHandle fn, const Value &x1, const Value &x2, const Value &opts = Value(), keel::Allocator *mr = nullptr)
+{
+    Value buf[N];
+    fminbnd(keel::MutArrayRef<Value>(buf, N), fn, x1, x2, opts, mr);
+    return moveValueOut<N>(buf);
+}
+
+/// @brief Minimize an unconstrained multivariate objective via Nelder-Mead simplex search (C++ callback).
+/// @param outs  Output slice `[x, fval, exitflag, output]`.
+/// @param fn    Multivariate scalar objective callback `f(x)`.
+/// @param x0    Non-empty initial point vector/matrix; output `x` matches `x0` row/column shape.
+/// @param opts  Optional options struct (`TolX`) or scalar tolerance (default `1e-4`).
+/// @param mr    Memory resource (`nullptr` for default).
+/// @throws numkit::Error  `numkit:fminsearch:badX0` or `numkit:fminsearch:failed`.
+NUMKIT_OPTIM_API void fminsearch(keel::MutArrayRef<Value> outs, FnHandle fn, const Value &x0, const Value &opts = Value(), keel::Allocator *mr = nullptr);
+
+/// @brief Minimize an unconstrained objective via Nelder-Mead (plugin handle dispatch with trailing parameters).
+/// @param outs   Output slice `[x, fval, exitflag, output]`.
+/// @param fn     Callable runtime function handle value evaluated through \p ctx.
+/// @param x0     Non-empty initial point vector/matrix.
+/// @param opts   Options struct (`TolX`), scalar tolerance, or empty `Value()`.
+/// @param extra  Additional user parameters appended to each call `fn(x, extra...)`.
+/// @param ctx    Active plugin context used to evaluate \p fn.
+/// @param mr     Memory resource (`nullptr` for context/default allocator).
+NUMKIT_OPTIM_API void fminsearch(keel::MutArrayRef<Value> outs, const Value &fn, const Value &x0, const Value &opts, keel::ArrayRef<Value> extra, PluginContext *ctx, keel::Allocator *mr = nullptr);
+
+/// @brief Single-output @ref fminsearch returning minimizer `x`.
+/// @param fn    Multivariate objective callback `f(x)`.
+/// @param x0    Initial point vector/matrix.
+/// @param opts  Optional solver options struct or tolerance.
+/// @param mr    Memory resource (`nullptr` for default).
+/// @return      Minimizer point with same row/column orientation as \p x0.
+NUMKIT_OPTIM_API Value fminsearch(FnHandle fn, const Value &x0, const Value &opts = Value(), keel::Allocator *mr = nullptr);
+
+/// @brief Typed multi-output @ref fminsearch returning `ValueOut<N>` (`[x, fval, exitflag, output]`).
+/// @tparam N    Output arity in `[2, 4]`.
+/// @param fn    Multivariate objective callback `f(x)`.
+/// @param x0    Initial point vector/matrix.
+/// @param opts  Optional solver options struct or tolerance.
+/// @param mr    Memory resource (`nullptr` for default).
+/// @return      Tuple supporting C++20 structured bindings.
+template <keel::usize N>
+requires (N >= 2u && N <= 4u)
+inline ValueOut<N> fminsearch(FnHandle fn, const Value &x0, const Value &opts = Value(), keel::Allocator *mr = nullptr)
+{
+    Value buf[N];
+    fminsearch(keel::MutArrayRef<Value>(buf, N), fn, x0, opts, mr);
+    return moveValueOut<N>(buf);
+}
+
+/// @}
+
+} // namespace numkit::optim
