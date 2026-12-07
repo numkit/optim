@@ -3,6 +3,7 @@
 #include <keel/ref.h>
 
 #include <numkit/optim.hpp>
+#include <numkit/value/argcheck.hpp>
 #include <numkit/value/error.hpp>
 
 namespace numkit::optim {
@@ -20,25 +21,19 @@ Value optimset(keel::ArrayRef<Value> args, keel::Allocator *mr)
     s.field("TolFun")      = empty;
     s.field("TolX")        = empty;
 
-    keel::usize idx = 0;
-    if (idx < args.size() && args[idx].isStruct()) {
-        for (const auto &fn : args[idx].fieldNamesInOrder()) s.field(fn) = args[idx].field(fn);
-        ++idx;
-        while (idx < args.size() && args[idx].isStruct()) {
-            for (const auto &fn : args[idx].fieldNamesInOrder()) {
-                const Value &v = args[idx].field(fn);
-                if (!v.isEmpty()) s.field(fn) = v;
-            }
-            ++idx;
+    argcheck::ArgParser parser(args, "optimset", 1u);
+    bool firstStruct = true;
+    parser.consumeLeadingStructs([&](const Value &src) {
+        for (const auto &fn : src.fieldNamesInOrder()) {
+            const Value &v = src.field(fn);
+            if (firstStruct || !v.isEmpty())
+                s.field(fn) = v;
         }
-    }
-    for (keel::usize i = idx; i + 1 < args.size(); i += 2) {
-        if (!args[i].isChar() && !args[i].isString()) {
-            throw Error("optimset: option name must be a string",
-                        0, 0, "optimset", "", "numkit:optimset:badArg");
-        }
-        s.field(args[i].toString()) = args[i + 1];
-    }
+        firstStruct = false;
+    });
+    parser.forEachRawNvPair([&](keel::StringRef key, const Value &val) {
+        s.field(key) = val;
+    }, "badArg");
     return s;
 }
 
@@ -67,11 +62,10 @@ Value optimoptions(const Value &solver, keel::ArrayRef<Value> opts, keel::Alloca
     if (solver.isChar() || solver.isString()) {
         st.field("SolverName") = Value::fromString(solver.toString(), mr);
     }
-    for (keel::usize i = 0; i + 1 < opts.size(); i += 2) {
-        if (opts[i].isChar() || opts[i].isString()) {
-            st.field(opts[i].toString()) = opts[i + 1];
-        }
-    }
+    argcheck::ArgParser parser(opts, "optimoptions", 2u);
+    parser.forEachRawNvPair([&](keel::StringRef key, const Value &val) {
+        st.field(key) = val;
+    });
     return st;
 }
 
