@@ -126,10 +126,12 @@ TEST(OptimCppApi, InstallAndTrailingExtraArgs)
     Value extra[2] = { Value::scalar(3.5), Value::scalar(2.0) };
     Value fakeFn = Value::fromString("quad_shift");
     // Plugin handle dispatch validates isFuncHandle() on runtime Value arguments:
-    EXPECT_THROW(optim::fminbnd(keel::MutArrayRef<Value>(outs, 2), fakeFn, Value::scalar(0.0),
-                                Value::scalar(10.0), Value::Empty, keel::ArrayRef<Value>(extra, 2), &ctx), Error);
-    EXPECT_THROW(optim::fzero(keel::MutArrayRef<Value>(outs, 1), fakeFn, Value::scalar(1.0),
-                              Value::Empty, {}, static_cast<PluginContext *>(nullptr)), Error);
+    EXPECT_THROW(optim::fminbnd(fakeFn, Value::scalar(0.0), Value::scalar(10.0),
+                                Value::Empty, keel::ArrayRef<Value>(extra, 2), &ctx,
+                                keel::MutArrayRef<Value>(outs, 2)), Error);
+    EXPECT_THROW(optim::fzero(fakeFn, Value::scalar(1.0), Value::Empty, {},
+                              static_cast<PluginContext *>(nullptr),
+                              keel::MutArrayRef<Value>(outs, 1)), Error);
 }
 
 } // namespace

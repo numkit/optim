@@ -62,8 +62,8 @@ inline keel::f64 evalVecToScalar(FnHandle fn, const keel::f64 *x, keel::usize n,
     return out.toScalar();
 }
 
-inline void emitOutputs(keel::MutArrayRef<Value> outs, FnHandle fn, const Value &x,
-                        const char *who, keel::Allocator *mr)
+inline void emitOutputs(FnHandle fn, const Value &x, const char *who,
+                        keel::MutArrayRef<Value> outs, keel::Allocator *mr)
 {
     if (!outs.empty()) outs[0] = x;
     if (outs.size() >= 2) {

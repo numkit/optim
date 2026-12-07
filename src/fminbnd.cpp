@@ -8,8 +8,8 @@
 
 namespace numkit::optim {
 
-void fminbnd(keel::MutArrayRef<Value> outs, FnHandle fn, const Value &x1, const Value &x2,
-             const Value &opts, keel::Allocator *mr)
+void fminbnd(FnHandle fn, const Value &x1, const Value &x2,
+             const Value &opts, keel::MutArrayRef<Value> outs, keel::Allocator *mr)
 {
     const keel::f64 lo = x1.toScalar();
     const keel::f64 hi = x2.toScalar();
@@ -22,21 +22,22 @@ void fminbnd(keel::MutArrayRef<Value> outs, FnHandle fn, const Value &x1, const 
     if (!res.is_ok()) {
         throw Error("fminbnd: optimization failed", 0, 0, "fminbnd", "", "numkit:fminbnd:failed");
     }
-    detail::emitOutputs(outs, fn, Value::scalar(res->x, mr), "fminbnd", mr);
+    detail::emitOutputs(fn, Value::scalar(res->x, mr), "fminbnd", outs, mr);
 }
 
-void fminbnd(keel::MutArrayRef<Value> outs, const Value &fn, const Value &x1, const Value &x2,
-             const Value &opts, keel::ArrayRef<Value> extra, PluginContext *ctx, keel::Allocator *mr)
+void fminbnd(const Value &fn, const Value &x1, const Value &x2,
+             const Value &opts, keel::ArrayRef<Value> extra, PluginContext *ctx,
+             keel::MutArrayRef<Value> outs, keel::Allocator *mr)
 {
     PluginContext::requireFuncHandle(fn, ctx, "fminbnd", mr);
     detail::PluginFnBridge bridge{ctx, &fn, extra};
-    fminbnd(outs, bridge, x1, x2, opts, mr);
+    fminbnd(bridge, x1, x2, opts, outs, mr);
 }
 
 Value fminbnd(FnHandle fn, const Value &x1, const Value &x2, const Value &opts, keel::Allocator *mr)
 {
     Value x;
-    fminbnd(keel::MutArrayRef<Value>(&x, 1), fn, x1, x2, opts, mr);
+    fminbnd(fn, x1, x2, opts, keel::MutArrayRef<Value>(&x, 1), mr);
     return x;
 }
 

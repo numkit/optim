@@ -9,8 +9,8 @@
 
 namespace numkit::optim {
 
-void fminsearch(keel::MutArrayRef<Value> outs, FnHandle fn, const Value &x0,
-                const Value &opts, keel::Allocator *mr)
+void fminsearch(FnHandle fn, const Value &x0, const Value &opts,
+                keel::MutArrayRef<Value> outs, keel::Allocator *mr)
 {
     argcheck::ArgVoice x0Voice;
     x0Voice.badClass = "badX0";
@@ -37,21 +37,22 @@ void fminsearch(keel::MutArrayRef<Value> outs, FnHandle fn, const Value &x0,
     const keel::usize cols = (rows == 1u) ? n : 1u;
     Value r = Value::matrix(rows, cols, ValueType::DOUBLE, mr);
     keel::copy_n(res->x.data(), n, r.doubleDataMut());
-    detail::emitOutputs(outs, fn, keel::move(r), "fminsearch", mr);
+    detail::emitOutputs(fn, keel::move(r), "fminsearch", outs, mr);
 }
 
-void fminsearch(keel::MutArrayRef<Value> outs, const Value &fn, const Value &x0, const Value &opts,
-                keel::ArrayRef<Value> extra, PluginContext *ctx, keel::Allocator *mr)
+void fminsearch(const Value &fn, const Value &x0, const Value &opts,
+                keel::ArrayRef<Value> extra, PluginContext *ctx,
+                keel::MutArrayRef<Value> outs, keel::Allocator *mr)
 {
     PluginContext::requireFuncHandle(fn, ctx, "fminsearch", mr);
     detail::PluginFnBridge bridge{ctx, &fn, extra};
-    fminsearch(outs, bridge, x0, opts, mr);
+    fminsearch(bridge, x0, opts, outs, mr);
 }
 
 Value fminsearch(FnHandle fn, const Value &x0, const Value &opts, keel::Allocator *mr)
 {
     Value x;
-    fminsearch(keel::MutArrayRef<Value>(&x, 1), fn, x0, opts, mr);
+    fminsearch(fn, x0, opts, keel::MutArrayRef<Value>(&x, 1), mr);
     return x;
 }
 

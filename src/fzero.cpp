@@ -29,8 +29,8 @@ keel::f64 brentSolve(FnHandle fn, keel::f64 a, keel::f64 b, keel::f64 tol, keel:
 
 } // namespace
 
-void fzero(keel::MutArrayRef<Value> outs, FnHandle fn, const Value &x0,
-           const Value &opts, keel::Allocator *mr)
+void fzero(FnHandle fn, const Value &x0, const Value &opts,
+           keel::MutArrayRef<Value> outs, keel::Allocator *mr)
 {
     argcheck::ArgVoice x0Voice;
     x0Voice.badClass = "badX0";
@@ -68,21 +68,22 @@ void fzero(keel::MutArrayRef<Value> outs, FnHandle fn, const Value &x0,
         throw Error("fzero: 2nd argument must be a scalar x0 or a 2-element interval [a, b]",
                     0, 0, "fzero", "", "numkit:fzero:badX0");
     }
-    detail::emitOutputs(outs, fn, Value::scalar(root, mr), "fzero", mr);
+    detail::emitOutputs(fn, Value::scalar(root, mr), "fzero", outs, mr);
 }
 
-void fzero(keel::MutArrayRef<Value> outs, const Value &fn, const Value &x0, const Value &opts,
-           keel::ArrayRef<Value> extra, PluginContext *ctx, keel::Allocator *mr)
+void fzero(const Value &fn, const Value &x0, const Value &opts,
+           keel::ArrayRef<Value> extra, PluginContext *ctx,
+           keel::MutArrayRef<Value> outs, keel::Allocator *mr)
 {
     PluginContext::requireFuncHandle(fn, ctx, "fzero", mr);
     detail::PluginFnBridge bridge{ctx, &fn, extra};
-    fzero(outs, bridge, x0, opts, mr);
+    fzero(bridge, x0, opts, outs, mr);
 }
 
 Value fzero(FnHandle fn, const Value &x0, const Value &opts, keel::Allocator *mr)
 {
     Value x;
-    fzero(keel::MutArrayRef<Value>(&x, 1), fn, x0, opts, mr);
+    fzero(fn, x0, opts, keel::MutArrayRef<Value>(&x, 1), mr);
     return x;
 }
 
