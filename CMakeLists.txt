@@ -49,7 +49,7 @@ if(NOT TARGET stem::optim)
     FetchContent_Declare(
         stem_optim
         GIT_REPOSITORY https://github.com/stemcpp/optim.git
-        GIT_TAG        82a4e1288507594becc32f1dcd7554241053a7f3
+        GIT_TAG        1b22a0a78136a0116ab2fea239aada970cd8d010
     )
     FetchContent_MakeAvailable(stem_optim)
 endif()
