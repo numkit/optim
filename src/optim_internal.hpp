@@ -54,8 +54,7 @@ inline keel::f64 evalScalar(FnHandle fn, keel::f64 x, keel::Allocator *mr)
 
 inline keel::f64 evalVecToScalar(FnHandle fn, const keel::f64 *x, keel::usize n, keel::Allocator *mr)
 {
-    Value v = Value::matrix(1, n, ValueType::DOUBLE, mr);
-    if (n > 0) keel::copy_n(x, n, v.doubleDataMut());
+    Value v = Value::fromRow(keel::ArrayRef<keel::f64>(x, n), mr);
     Value out;
     Value args[1] = {keel::move(v)};
     fn(keel::ArrayRef<Value>(args, 1), keel::MutArrayRef<Value>(&out, 1), mr);

@@ -46,7 +46,7 @@ Value optimget(const Value &opts, const Value &name, const Value &default_v, kee
 Value optimoptions(const Value &solver, keel::ArrayRef<Value> opts, keel::Allocator *mr)
 {
     Value st = Value::structure(mr);
-    if (solver.isChar() || solver.isString()) {
+    if (solver.isText()) {
         st.field("SolverName") = Value::fromString(solver.toString(), mr);
     }
     argcheck::ArgParser parser(opts, "optimoptions", 2u);
