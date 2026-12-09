@@ -59,6 +59,16 @@ add_library(numkit_optim STATIC
     src/fzero.cpp
     src/fminbnd.cpp
     src/fminsearch.cpp
+    src/embedded_fzero_a.cpp
+    src/embedded_fzero_b.cpp
+    src/embedded_fminsearch.cpp
+    src/embedded_fminunc.cpp
+    src/embedded_fsolve.cpp
+    src/embedded_lsqnonlin.cpp
+    src/embedded_quadprog.cpp
+    src/embedded_linprog.cpp
+    src/embedded_fmincon_a.cpp
+    src/embedded_fmincon_b.cpp
     src/module.cpp
 )
 add_library(numkit::optim ALIAS numkit_optim)

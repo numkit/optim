@@ -1,3 +1,5 @@
+#include "optim_internal.hpp"
+
 #include <keel/core.h>
 
 #include <numkit/optim.hpp>
@@ -22,6 +24,7 @@ constexpr BuiltinEntry kOptimBuiltins[] = {
 void install(PluginContext &ctx)
 {
     ctx.registerFunctions(keel::ArrayRef<BuiltinEntry>(kOptimBuiltins, sizeof(kOptimBuiltins) / sizeof(kOptimBuiltins[0])));
+    detail::registerEmbeddedMSources(ctx);
 }
 
 } // namespace numkit::optim

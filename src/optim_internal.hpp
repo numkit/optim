@@ -83,4 +83,29 @@ inline void emitOutputs(FnHandle fn, const Value &x, const char *who,
     }
 }
 
+void registerEmbeddedLinprog(PluginContext &ctx);
+void registerEmbeddedFsolve(PluginContext &ctx);
+void registerEmbeddedFminunc(PluginContext &ctx);
+void registerEmbeddedLsqnonlin(PluginContext &ctx);
+void registerEmbeddedQuadprog(PluginContext &ctx);
+void registerEmbeddedFminconA(PluginContext &ctx);
+void registerEmbeddedFminconB(PluginContext &ctx);
+void registerEmbeddedFzeroA(PluginContext &ctx);
+void registerEmbeddedFzeroB(PluginContext &ctx);
+void registerEmbeddedFminsearch(PluginContext &ctx);
+
+inline void registerEmbeddedMSources(PluginContext &ctx)
+{
+    registerEmbeddedFzeroA(ctx);
+    registerEmbeddedFzeroB(ctx);
+    registerEmbeddedFminsearch(ctx);
+    registerEmbeddedFminunc(ctx);
+    registerEmbeddedFsolve(ctx);
+    registerEmbeddedLsqnonlin(ctx);
+    registerEmbeddedQuadprog(ctx);
+    registerEmbeddedLinprog(ctx);
+    registerEmbeddedFminconA(ctx);
+    registerEmbeddedFminconB(ctx);
+}
+
 } // namespace numkit::optim::detail
