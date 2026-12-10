@@ -17,6 +17,13 @@ constexpr BuiltinEntry kOptimBuiltins[] = {
     sys::entryMultiOptsCtx<"fzero", 2u, 3u, 4u, &fzero>(),
     sys::entryMultiOptsCtx<"fminbnd", 3u, 4u, 4u, &fminbnd>(),
     sys::entryMultiOptsCtx<"fminsearch", 2u, 3u, 4u, &fminsearch>(),
+    sys::entryMultiOptsCtx<"fminunc", 2u, 2u, 4u, static_cast<void (*)(const Value &, const Value &, keel::ArrayRef<Value>, PluginContext *, keel::MutArrayRef<Value>, keel::Allocator *)>(&fminunc)>(),
+    sys::entryMultiOptsCtx<"fsolve", 2u, 2u, 4u, static_cast<void (*)(const Value &, const Value &, keel::ArrayRef<Value>, PluginContext *, keel::MutArrayRef<Value>, keel::Allocator *)>(&fsolve)>(),
+    sys::entryMultiOptsCtx<"lsqnonlin", 2u, 2u, 4u, static_cast<void (*)(const Value &, const Value &, keel::ArrayRef<Value>, PluginContext *, keel::MutArrayRef<Value>, keel::Allocator *)>(&lsqnonlin)>(),
+    sys::entryMultiOptsCtx<"lsqcurvefit", 4u, 4u, 4u, static_cast<void (*)(const Value &, const Value &, const Value &, const Value &, keel::ArrayRef<Value>, PluginContext *, keel::MutArrayRef<Value>, keel::Allocator *)>(&lsqcurvefit)>(),
+    sys::entryMultiOpts<"quadprog", 2u, 4u, static_cast<void (*)(const Value &, const Value &, keel::ArrayRef<Value>, keel::MutArrayRef<Value>, keel::Allocator *)>(&quadprog)>(),
+    sys::entryMultiOpts<"linprog", 1u, 4u, static_cast<void (*)(const Value &, keel::ArrayRef<Value>, keel::MutArrayRef<Value>, keel::Allocator *)>(&linprog)>(),
+    sys::entryMultiOptsCtx<"fmincon", 2u, 2u, 4u, static_cast<void (*)(const Value &, const Value &, keel::ArrayRef<Value>, PluginContext *, keel::MutArrayRef<Value>, keel::Allocator *)>(&fmincon)>(),
 };
 
 constexpr HelpItem kOptimHelp[] = {
@@ -32,7 +39,6 @@ constexpr HelpItem kOptimHelp[] = {
 void install(PluginContext &ctx)
 {
     ctx.registerFunctions(keel::ArrayRef<BuiltinEntry>(kOptimBuiltins, sizeof(kOptimBuiltins) / sizeof(kOptimBuiltins[0])));
-    detail::registerEmbeddedMSources(ctx);
     ctx.registerHelpTopic("optim", "Root finding and nonlinear optimization.",
                           false, keel::ArrayRef<HelpItem>(kOptimHelp));
 }

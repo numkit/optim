@@ -200,6 +200,334 @@ requires (N >= 2u && N <= 4u)
     return moveValueOut<N>(buf);
 }
 
+/// @brief Unconstrained gradient minimization via BFGS quasi-Newton (`[x, fval, exitflag, output] = fminunc(...)`).
+/// @param fn     Callable runtime function handle evaluating scalar `f(x)` through \p ctx.
+/// @param x0     Non-empty initial point vector/matrix.
+/// @param opts   Optional trailing options or user arguments passed to \p fn.
+/// @param ctx    Active plugin context used to evaluate \p fn.
+/// @param outs   Output slice `[x, fval, exitflag, output]`.
+/// @param mr     Memory resource (`nullptr` for context/default).
+NUMKIT_OPTIM_API void fminunc(const Value &fn, const Value &x0, keel::ArrayRef<Value> opts,
+                              PluginContext *ctx, keel::MutArrayRef<Value> outs,
+                              keel::Allocator *mr = nullptr);
+
+/// @brief Single-output @ref fminunc returning minimizer `x`.
+/// @param fn    Callable runtime function handle evaluated through \p ctx.
+/// @param x0    Non-empty initial point vector/matrix.
+/// @param opts  Optional trailing arguments.
+/// @param ctx   Active plugin context.
+/// @param mr    Memory resource (`nullptr` for context/default).
+/// @return      Minimizer `x` matching \p x0 shape.
+[[nodiscard]] inline Value fminunc(const Value &fn, const Value &x0,
+                                   keel::ArrayRef<Value> opts = {},
+                                   PluginContext *ctx = nullptr,
+                                   keel::Allocator *mr = nullptr)
+{
+    Value out;
+    fminunc(fn, x0, opts, ctx, keel::MutArrayRef<Value>(&out, 1u), mr);
+    return out;
+}
+
+/// @brief Typed multi-output @ref fminunc returning `ValueOut<N>`.
+/// @tparam N    Output arity in `[2, 4]`.
+/// @param fn    Callable runtime function handle evaluated through \p ctx.
+/// @param x0    Non-empty initial point vector/matrix.
+/// @param opts  Optional trailing arguments.
+/// @param ctx   Active plugin context.
+/// @param mr    Memory resource (`nullptr` for context/default).
+/// @return      Structured-binding tuple `[x, fval, exitflag, output]`.
+template <keel::usize N>
+requires (N >= 2u && N <= 4u)
+[[nodiscard]] inline ValueOut<N> fminunc(const Value &fn, const Value &x0,
+                                         keel::ArrayRef<Value> opts = {},
+                                         PluginContext *ctx = nullptr,
+                                         keel::Allocator *mr = nullptr)
+{
+    Value buf[N];
+    fminunc(fn, x0, opts, ctx, keel::MutArrayRef<Value>(buf, N), mr);
+    return moveValueOut<N>(buf);
+}
+
+/// @brief Solve a system of nonlinear equations `F(x) = 0` via Levenberg-Marquardt.
+/// @param fn     Callable runtime function handle returning `F(x)` through \p ctx.
+/// @param x0     Non-empty initial guess vector/matrix.
+/// @param opts   Optional trailing options or parameters.
+/// @param ctx    Active plugin context used to evaluate \p fn.
+/// @param outs   Output slice `[x, fval, exitflag]`.
+/// @param mr     Memory resource (`nullptr` for context/default).
+NUMKIT_OPTIM_API void fsolve(const Value &fn, const Value &x0, keel::ArrayRef<Value> opts,
+                             PluginContext *ctx, keel::MutArrayRef<Value> outs,
+                             keel::Allocator *mr = nullptr);
+
+/// @brief Single-output @ref fsolve returning root `x`.
+/// @param fn    Callable runtime function handle evaluated through \p ctx.
+/// @param x0    Non-empty initial guess.
+/// @param opts  Optional trailing arguments.
+/// @param ctx   Active plugin context.
+/// @param mr    Memory resource (`nullptr` for context/default).
+/// @return      Root `x` matching \p x0 shape.
+[[nodiscard]] inline Value fsolve(const Value &fn, const Value &x0,
+                                  keel::ArrayRef<Value> opts = {},
+                                  PluginContext *ctx = nullptr,
+                                  keel::Allocator *mr = nullptr)
+{
+    Value out;
+    fsolve(fn, x0, opts, ctx, keel::MutArrayRef<Value>(&out, 1u), mr);
+    return out;
+}
+
+/// @brief Typed multi-output @ref fsolve returning `ValueOut<N>`.
+/// @tparam N    Output arity in `[2, 3]`.
+/// @param fn    Callable runtime function handle evaluated through \p ctx.
+/// @param x0    Non-empty initial guess.
+/// @param opts  Optional trailing arguments.
+/// @param ctx   Active plugin context.
+/// @param mr    Memory resource (`nullptr` for context/default).
+/// @return      Structured-binding tuple `[x, fval, exitflag]`.
+template <keel::usize N>
+requires (N >= 2u && N <= 3u)
+[[nodiscard]] inline ValueOut<N> fsolve(const Value &fn, const Value &x0,
+                                        keel::ArrayRef<Value> opts = {},
+                                        PluginContext *ctx = nullptr,
+                                        keel::Allocator *mr = nullptr)
+{
+    Value buf[N];
+    fsolve(fn, x0, opts, ctx, keel::MutArrayRef<Value>(buf, N), mr);
+    return moveValueOut<N>(buf);
+}
+
+/// @brief Solve nonlinear least squares `min ||F(x)||_2^2` (`[p, resnorm, residual, exitflag] = lsqnonlin(...)`).
+/// @param fn     Callable residual handle `F(p)` evaluated through \p ctx.
+/// @param p0     Non-empty initial parameter vector/matrix.
+/// @param opts   Optional trailing `[lb, ub, options]`.
+/// @param ctx    Active plugin context used to evaluate \p fn.
+/// @param outs   Output slice `[p, resnorm, residual, exitflag]`.
+/// @param mr     Memory resource (`nullptr` for context/default).
+NUMKIT_OPTIM_API void lsqnonlin(const Value &fn, const Value &p0, keel::ArrayRef<Value> opts,
+                                PluginContext *ctx, keel::MutArrayRef<Value> outs,
+                                keel::Allocator *mr = nullptr);
+
+/// @brief Single-output @ref lsqnonlin returning parameter vector `p`.
+/// @param fn    Callable residual handle evaluated through \p ctx.
+/// @param p0    Non-empty initial parameter guess.
+/// @param opts  Optional `[lb, ub, options]`.
+/// @param ctx   Active plugin context.
+/// @param mr    Memory resource (`nullptr` for context/default).
+/// @return      Fitted parameters `p`.
+[[nodiscard]] inline Value lsqnonlin(const Value &fn, const Value &p0,
+                                     keel::ArrayRef<Value> opts = {},
+                                     PluginContext *ctx = nullptr,
+                                     keel::Allocator *mr = nullptr)
+{
+    Value out;
+    lsqnonlin(fn, p0, opts, ctx, keel::MutArrayRef<Value>(&out, 1u), mr);
+    return out;
+}
+
+/// @brief Typed multi-output @ref lsqnonlin returning `ValueOut<N>`.
+/// @tparam N    Output arity in `[2, 4]`.
+/// @param fn    Callable residual handle evaluated through \p ctx.
+/// @param p0    Non-empty initial parameter guess.
+/// @param opts  Optional `[lb, ub, options]`.
+/// @param ctx   Active plugin context.
+/// @param mr    Memory resource (`nullptr` for context/default).
+/// @return      Structured-binding tuple `[p, resnorm, residual, exitflag]`.
+template <keel::usize N>
+requires (N >= 2u && N <= 4u)
+[[nodiscard]] inline ValueOut<N> lsqnonlin(const Value &fn, const Value &p0,
+                                           keel::ArrayRef<Value> opts = {},
+                                           PluginContext *ctx = nullptr,
+                                           keel::Allocator *mr = nullptr)
+{
+    Value buf[N];
+    lsqnonlin(fn, p0, opts, ctx, keel::MutArrayRef<Value>(buf, N), mr);
+    return moveValueOut<N>(buf);
+}
+
+/// @brief Solve nonlinear curve fitting `min ||F(p, xdata) - ydata||_2^2`.
+/// @param fn     Callable model handle `F(p, xdata)` evaluated through \p ctx.
+/// @param p0     Non-empty initial parameter vector/matrix.
+/// @param xdata  Input predictor array passed as 2nd argument to \p fn.
+/// @param ydata  Target response array.
+/// @param opts   Optional `[lb, ub, options]`.
+/// @param ctx    Active plugin context used to evaluate \p fn.
+/// @param outs   Output slice `[p, resnorm, residual, exitflag]`.
+/// @param mr     Memory resource (`nullptr` for context/default).
+NUMKIT_OPTIM_API void lsqcurvefit(const Value &fn, const Value &p0, const Value &xdata,
+                                  const Value &ydata, keel::ArrayRef<Value> opts,
+                                  PluginContext *ctx, keel::MutArrayRef<Value> outs,
+                                  keel::Allocator *mr = nullptr);
+
+/// @brief Single-output @ref lsqcurvefit returning fitted parameters `p`.
+/// @param fn     Callable model handle evaluated through \p ctx.
+/// @param p0     Non-empty initial parameter guess.
+/// @param xdata  Input predictor array.
+/// @param ydata  Target response array.
+/// @param opts   Optional `[lb, ub, options]`.
+/// @param ctx    Active plugin context.
+/// @param mr     Memory resource (`nullptr` for context/default).
+/// @return       Fitted parameters `p`.
+[[nodiscard]] inline Value lsqcurvefit(const Value &fn, const Value &p0, const Value &xdata,
+                                       const Value &ydata, keel::ArrayRef<Value> opts = {},
+                                       PluginContext *ctx = nullptr,
+                                       keel::Allocator *mr = nullptr)
+{
+    Value out;
+    lsqcurvefit(fn, p0, xdata, ydata, opts, ctx, keel::MutArrayRef<Value>(&out, 1u), mr);
+    return out;
+}
+
+/// @brief Typed multi-output @ref lsqcurvefit returning `ValueOut<N>`.
+/// @tparam N     Output arity in `[2, 4]`.
+/// @param fn     Callable model handle evaluated through \p ctx.
+/// @param p0     Non-empty initial parameter guess.
+/// @param xdata  Input predictor array.
+/// @param ydata  Target response array.
+/// @param opts   Optional `[lb, ub, options]`.
+/// @param ctx    Active plugin context.
+/// @param mr     Memory resource (`nullptr` for context/default).
+/// @return       Structured-binding tuple `[p, resnorm, residual, exitflag]`.
+template <keel::usize N>
+requires (N >= 2u && N <= 4u)
+[[nodiscard]] inline ValueOut<N> lsqcurvefit(const Value &fn, const Value &p0, const Value &xdata,
+                                             const Value &ydata, keel::ArrayRef<Value> opts = {},
+                                             PluginContext *ctx = nullptr,
+                                             keel::Allocator *mr = nullptr)
+{
+    Value buf[N];
+    lsqcurvefit(fn, p0, xdata, ydata, opts, ctx, keel::MutArrayRef<Value>(buf, N), mr);
+    return moveValueOut<N>(buf);
+}
+
+/// @brief Strictly-convex quadratic programming (`[x, fval, exitflag, output] = quadprog(H, f, ...)`).
+/// @param H     Symmetric positive-definite quadratic matrix.
+/// @param f     Linear objective vector.
+/// @param opts  Optional `[A, b, Aeq, beq, lb, ub, x0, options]`.
+/// @param outs  Output slice `[x, fval, exitflag, output]`.
+/// @param mr    Memory resource (`nullptr` for default).
+NUMKIT_OPTIM_API void quadprog(const Value &H, const Value &f, keel::ArrayRef<Value> opts,
+                               keel::MutArrayRef<Value> outs, keel::Allocator *mr = nullptr);
+
+/// @brief Single-output @ref quadprog returning solution vector `x`.
+/// @param H     Symmetric positive-definite matrix.
+/// @param f     Linear objective vector.
+/// @param opts  Optional `[A, b, Aeq, beq, lb, ub, x0, options]`.
+/// @param mr    Memory resource (`nullptr` for default).
+/// @return      Optimal solution column vector `x`.
+[[nodiscard]] inline Value quadprog(const Value &H, const Value &f,
+                                    keel::ArrayRef<Value> opts = {},
+                                    keel::Allocator *mr = nullptr)
+{
+    Value out;
+    quadprog(H, f, opts, keel::MutArrayRef<Value>(&out, 1u), mr);
+    return out;
+}
+
+/// @brief Typed multi-output @ref quadprog returning `ValueOut<N>`.
+/// @tparam N    Output arity in `[2, 4]`.
+/// @param H     Symmetric positive-definite matrix.
+/// @param f     Linear objective vector.
+/// @param opts  Optional `[A, b, Aeq, beq, lb, ub, x0, options]`.
+/// @param mr    Memory resource (`nullptr` for default).
+/// @return      Structured-binding tuple `[x, fval, exitflag, output]`.
+template <keel::usize N>
+requires (N >= 2u && N <= 4u)
+[[nodiscard]] inline ValueOut<N> quadprog(const Value &H, const Value &f,
+                                          keel::ArrayRef<Value> opts = {},
+                                          keel::Allocator *mr = nullptr)
+{
+    Value buf[N];
+    quadprog(H, f, opts, keel::MutArrayRef<Value>(buf, N), mr);
+    return moveValueOut<N>(buf);
+}
+
+/// @brief Linear programming (`[x, fval, exitflag, output] = linprog(f, A, b, ...)`).
+/// @param f     Linear objective vector.
+/// @param opts  Optional `[A, b, Aeq, beq, lb, ub, x0, options]`.
+/// @param outs  Output slice `[x, fval, exitflag, output]`.
+/// @param mr    Memory resource (`nullptr` for default).
+NUMKIT_OPTIM_API void linprog(const Value &f, keel::ArrayRef<Value> opts,
+                              keel::MutArrayRef<Value> outs, keel::Allocator *mr = nullptr);
+
+/// @brief Single-output @ref linprog returning solution vector `x`.
+/// @param f     Linear objective vector.
+/// @param opts  Optional `[A, b, Aeq, beq, lb, ub, x0, options]`.
+/// @param mr    Memory resource (`nullptr` for default).
+/// @return      Optimal solution column vector `x`.
+[[nodiscard]] inline Value linprog(const Value &f,
+                                   keel::ArrayRef<Value> opts = {},
+                                   keel::Allocator *mr = nullptr)
+{
+    Value out;
+    linprog(f, opts, keel::MutArrayRef<Value>(&out, 1u), mr);
+    return out;
+}
+
+/// @brief Typed multi-output @ref linprog returning `ValueOut<N>`.
+/// @tparam N    Output arity in `[2, 4]`.
+/// @param f     Linear objective vector.
+/// @param opts  Optional `[A, b, Aeq, beq, lb, ub, x0, options]`.
+/// @param mr    Memory resource (`nullptr` for default).
+/// @return      Structured-binding tuple `[x, fval, exitflag, output]`.
+template <keel::usize N>
+requires (N >= 2u && N <= 4u)
+[[nodiscard]] inline ValueOut<N> linprog(const Value &f,
+                                         keel::ArrayRef<Value> opts = {},
+                                         keel::Allocator *mr = nullptr)
+{
+    Value buf[N];
+    linprog(f, opts, keel::MutArrayRef<Value>(buf, N), mr);
+    return moveValueOut<N>(buf);
+}
+
+/// @brief Constrained nonlinear minimization via SQP (`[x, fval, exitflag, output] = fmincon(...)`).
+/// @param fn    Callable objective handle evaluated through \p ctx.
+/// @param x0    Non-empty initial point vector/matrix.
+/// @param opts  Optional `[A, b, Aeq, beq, lb, ub, nonlcon, options]`.
+/// @param ctx   Active plugin context used to evaluate \p fn and `nonlcon`.
+/// @param outs  Output slice `[x, fval, exitflag, output]`.
+/// @param mr    Memory resource (`nullptr` for context/default).
+NUMKIT_OPTIM_API void fmincon(const Value &fn, const Value &x0, keel::ArrayRef<Value> opts,
+                              PluginContext *ctx, keel::MutArrayRef<Value> outs,
+                              keel::Allocator *mr = nullptr);
+
+/// @brief Single-output @ref fmincon returning minimizer `x`.
+/// @param fn    Callable objective handle evaluated through \p ctx.
+/// @param x0    Non-empty initial point vector/matrix.
+/// @param opts  Optional `[A, b, Aeq, beq, lb, ub, nonlcon, options]`.
+/// @param ctx   Active plugin context.
+/// @param mr    Memory resource (`nullptr` for context/default).
+/// @return      Minimizer `x` matching \p x0 shape.
+[[nodiscard]] inline Value fmincon(const Value &fn, const Value &x0,
+                                   keel::ArrayRef<Value> opts = {},
+                                   PluginContext *ctx = nullptr,
+                                   keel::Allocator *mr = nullptr)
+{
+    Value out;
+    fmincon(fn, x0, opts, ctx, keel::MutArrayRef<Value>(&out, 1u), mr);
+    return out;
+}
+
+/// @brief Typed multi-output @ref fmincon returning `ValueOut<N>`.
+/// @tparam N    Output arity in `[2, 4]`.
+/// @param fn    Callable objective handle evaluated through \p ctx.
+/// @param x0    Non-empty initial point vector/matrix.
+/// @param opts  Optional `[A, b, Aeq, beq, lb, ub, nonlcon, options]`.
+/// @param ctx   Active plugin context.
+/// @param mr    Memory resource (`nullptr` for context/default).
+/// @return      Structured-binding tuple `[x, fval, exitflag, output]`.
+template <keel::usize N>
+requires (N >= 2u && N <= 4u)
+[[nodiscard]] inline ValueOut<N> fmincon(const Value &fn, const Value &x0,
+                                         keel::ArrayRef<Value> opts = {},
+                                         PluginContext *ctx = nullptr,
+                                         keel::Allocator *mr = nullptr)
+{
+    Value buf[N];
+    fmincon(fn, x0, opts, ctx, keel::MutArrayRef<Value>(buf, N), mr);
+    return moveValueOut<N>(buf);
+}
+
 /// @}
 
 } // namespace numkit::optim

@@ -49,7 +49,7 @@ if(NOT TARGET stem::optim)
     FetchContent_Declare(
         stem_optim
         GIT_REPOSITORY https://github.com/stemcpp/optim.git
-        GIT_TAG        1b22a0a78136a0116ab2fea239aada970cd8d010
+        GIT_TAG        ed8476bedabf6b1a2870ce8357bceada26d95124
     )
     FetchContent_MakeAvailable(stem_optim)
 endif()
@@ -59,16 +59,10 @@ add_library(numkit_optim STATIC
     src/fzero.cpp
     src/fminbnd.cpp
     src/fminsearch.cpp
-    src/embedded_fzero_a.cpp
-    src/embedded_fzero_b.cpp
-    src/embedded_fminsearch.cpp
-    src/embedded_fminunc.cpp
-    src/embedded_fsolve.cpp
-    src/embedded_lsqnonlin.cpp
-    src/embedded_quadprog.cpp
-    src/embedded_linprog.cpp
-    src/embedded_fmincon_a.cpp
-    src/embedded_fmincon_b.cpp
+    src/unconstrained.cpp
+    src/lsq.cpp
+    src/qp_lp.cpp
+    src/fmincon.cpp
     src/module.cpp
 )
 add_library(numkit::optim ALIAS numkit_optim)

@@ -19,25 +19,27 @@ void fminsearch(FnHandle fn, const Value &x0, const Value &opts,
     argcheck::require(x0, "fminsearch", "x0", 2, argcheck::kNumericLogical,
                       argcheck::Attr::Real | argcheck::Attr::Nonempty, x0Voice);
     const keel::usize n = x0.numel();
-    const keel::f64 tol = detail::readTol(opts, 1e-4);
+    stem::optim::NelderMeadOptions nmOpts;
+    detail::fillNelderMeadOpts(opts, n, nmOpts);
     keel::ArenaTemp scratch = keel::get_scratch(mr);
     keel::Array<keel::f64> x0buf(n, scratch.allocator());
     x0.copyAsDouble(x0buf.data());
 
     auto eval = [&](keel::ArrayRef<keel::f64> x) -> keel::f64 {
-        return detail::evalVecToScalar(fn, x.data(), x.size(), mr);
+        const Value v = detail::wrapVecForX0(x.data(), x.size(), x0, mr);
+        Value out;
+        fn(keel::ArrayRef<Value>(&v, 1), keel::MutArrayRef<Value>(&out, 1), mr);
+        return out.toScalar();
     };
     const auto res = stem::optim::nelder_mead(eval, keel::ArrayRef<keel::f64>(x0buf.data(), n),
-                                              tol, 500, scratch.allocator());
+                                              nmOpts, scratch.allocator());
     if (!res.is_ok()) {
         throw Error("fminsearch: optimization failed", 0, 0, "fminsearch", "", "numkit:fminsearch:failed");
     }
 
-    const keel::usize rows = (x0.dims().rows() == 1 && x0.dims().cols() >= 1) ? 1u : n;
-    const keel::usize cols = (rows == 1u) ? n : 1u;
-    Value r = Value::matrix(rows, cols, ValueType::DOUBLE, mr);
-    keel::copy_n(res->x.data(), n, r.doubleDataMut());
-    detail::emitOutputs(fn, keel::move(r), "fminsearch", outs, mr);
+    Value r = detail::shapeFromX0(res->x.as_ref(), x0, mr);
+    detail::emitOutputs(fn, keel::move(r), "Nelder-Mead simplex direct search", outs, mr,
+                        res->fval, res->iterations, res->func_count, res->exitflag);
 }
 
 void fminsearch(const Value &fn, const Value &x0, const Value &opts,
