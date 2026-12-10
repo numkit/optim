@@ -16,7 +16,7 @@ void fminbnd(FnHandle fn, const Value &x1, const Value &x2,
     if (!keel::is_finite(lo) || !keel::is_finite(hi) || lo >= hi) {
         throw Error("fminbnd: lo < hi must be finite", 0, 0, "fminbnd", "", "numkit:fminbnd:badRange");
     }
-    const keel::f64 tol = detail::readTol(opts, 1e-6);
+    const keel::f64 tol = detail::readTol(opts, 1e-4);
     auto eval = [&](keel::f64 x) -> keel::f64 { return detail::evalScalar(fn, x, mr); };
     const auto res = stem::optim::brent_min(eval, lo, hi, tol, 200);
     if (!res.is_ok()) {
